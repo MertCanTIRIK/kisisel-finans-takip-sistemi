@@ -1,0 +1,5 @@
+# Veritabanı GitHub'a yüklenmesin
+*.db
+__pycache__/
+build/
+dist/
