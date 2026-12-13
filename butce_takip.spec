@@ -2,7 +2,7 @@
 
 
 a = Analysis(
-    ['PROJENİN EN GÜNCEL HALİ.py'],
+    ['butce_takip.py'],
     pathex=[],
     binaries=[],
     datas=[],
@@ -22,7 +22,7 @@ exe = EXE(
     a.binaries,
     a.datas,
     [],
-    name='PROJENİN EN GÜNCEL HALİ',
+    name='butce_takip',
     debug=False,
     bootloader_ignore_signals=False,
     strip=False,

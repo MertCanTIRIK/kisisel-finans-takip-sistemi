@@ -1,0 +1,5 @@
+# Kişisel Finans Takip - gerekli Python paketleri
+# Program sadece Python ile birlikte gelen kütüphaneleri (tkinter, sqlite3) kullanır,
+# çalıştırmak için ek paket gerekmez.
+# .exe dosyası üretmek isterseniz:
+# pyinstaller>=6.0

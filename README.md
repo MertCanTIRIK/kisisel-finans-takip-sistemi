@@ -30,9 +30,9 @@ Kişisel bütçeyi kategorilere ayırarak takip etmeyi sağlayan bir masaüstü 
 ### Dosyalar
 | Dosya | Açıklama |
 |---|---|
-| `PROJENİN EN GÜNCEL HALİ.py` | Uygulamanın kendisi |
-| `PROJENİN EN GÜNCEL HALİ.spec` | PyInstaller ile `.exe` oluşturma ayarı |
-| `veritabanı_görme.py` | Veritabanındaki kayıtları konsola yazdıran yardımcı betik |
+| `butce_takip.py` | Uygulamanın kendisi |
+| `butce_takip.spec` | PyInstaller ile `.exe` oluşturma ayarı |
+| `veritabani_goruntule.py` | Veritabanındaki kayıtları konsola yazdıran yardımcı betik |
 | `butce_takip_ozeti_basit.pdf` | Uygulamanın kullanım özeti |
 
 ### Kullanılan teknolojiler
@@ -54,13 +54,13 @@ Program ilk açıldığında çalıştığı klasörde `butce_takip.db` dosyası
 ### Kurulum
 Ek kütüphane gerekmez, Python ile birlikte gelen Tkinter yeterlidir.
 ```bash
-python "PROJENİN EN GÜNCEL HALİ.py"
+python butce_takip.py
 ```
 
 `.exe` oluşturmak için:
 ```bash
 pip install pyinstaller
-pyinstaller "PROJENİN EN GÜNCEL HALİ.spec"
+pyinstaller butce_takip.spec
 ```
 
 ### Kendinize uyarlama
@@ -91,7 +91,7 @@ On first launch the app creates `butce_takip.db` with two tables: `kullanicilar`
 
 ### Getting started
 ```bash
-python "PROJENİN EN GÜNCEL HALİ.py"
+python butce_takip.py
 ```
 
 ### Customizing
