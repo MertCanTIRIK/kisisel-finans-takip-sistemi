@@ -2,6 +2,27 @@ import tkinter as tk  # Görsel pencere için gerekli
 from tkinter import messagebox  # Uyarı kutusu için gerekli
 import sqlite3  # Bilgileri saklamak için gerekli
 import sys  # Programı kapatmak için gerekli
+import hashlib  # Şifreleri güvenli saklamak için gerekli
+import hmac  # Şifreleri güvenli karşılaştırmak için gerekli
+import os  # Rastgele tuz üretmek için gerekli
+
+SIFRE_TEKRAR = 200_000  # Şifre özetinin kaç kez hesaplanacağı (yükseldikçe kırmak zorlaşır)
+
+
+def sifre_ozetle(sifre):  # Şifreyi geri çevrilemeyen bir özete dönüştürür
+    tuz = os.urandom(16)  # Her şifre için farklı rastgele tuz
+    ozet = hashlib.pbkdf2_hmac("sha256", sifre.encode("utf-8"), tuz, SIFRE_TEKRAR)
+    return f"pbkdf2${SIFRE_TEKRAR}${tuz.hex()}${ozet.hex()}"
+
+
+def sifre_dogru_mu(sifre, kayitli):  # Girilen şifre kayıttaki ile aynı mı kontrol eder
+    if not kayitli:
+        return False
+    if kayitli.startswith("pbkdf2$"):  # Yeni yöntemle saklanmış şifre
+        _, tekrar, tuz, ozet = kayitli.split("$")
+        yeni = hashlib.pbkdf2_hmac("sha256", sifre.encode("utf-8"), bytes.fromhex(tuz), int(tekrar))
+        return hmac.compare_digest(yeni.hex(), ozet)
+    return hmac.compare_digest(sifre, kayitli)  # Eski sürümden kalan düz metin şifre
 
 class ParaGirisEntry(tk.Entry):  # Para girişleri için özel yazı kutusu
     def __init__(self, master=None, **kwargs):  # Yazı kutusunu başlatır
@@ -170,11 +191,18 @@ class ButceTakipUygulamasi:  # Ana program sınıfı
             isim = isim_entry.get().strip()  # İsim bilgisini alır
             soyisim = soyisim_entry.get().strip()  # Soyisim bilgisini alır
             sifre = sifre_entry.get().strip()  # Şifre bilgisini alır
-            self.cursor.execute(  # Veritabanında kullanıcıyı arar
-                "SELECT id, yas, maas FROM kullanicilar WHERE isim=? AND soyisim=? AND sifre=?",
-                (isim, soyisim, sifre)
+            self.cursor.execute(  # Veritabanında aynı isimdeki kullanıcıları arar
+                "SELECT id, yas, maas, sifre FROM kullanicilar WHERE isim=? AND soyisim=?",
+                (isim, soyisim)
             )
-            sonuc = self.cursor.fetchone()  # Sonucu alır
+            sonuc = None
+            for satir in self.cursor.fetchall():  # Şifresi tutan kullanıcıyı bulur
+                if sifre_dogru_mu(sifre, satir[3]):
+                    sonuc = satir
+                    break
+            if sonuc and not str(sonuc[3]).startswith("pbkdf2$"):  # Eski düz metin şifreyi güvenli hale getirir
+                self.cursor.execute("UPDATE kullanicilar SET sifre=? WHERE id=?", (sifre_ozetle(sifre), sonuc[0]))
+                self.db.commit()
             if sonuc:  # Eğer kullanıcı bulunduysa
                 self.kullanici_id = sonuc[0]  # Kullanıcı ID'sini kaydeder
                 yas = sonuc[1] if sonuc[1] is not None else ""  # Yaş bilgisini alır
@@ -250,17 +278,16 @@ class ButceTakipUygulamasi:  # Ana program sınıfı
             sifre = self.sifre_giris.get().strip()  # Şifre bilgisini alır
             if not all([isim, soyisim, sifre]):  # Gerekli alanlar boşsa
                 raise ValueError("İsim, soyisim ve şifre boş bırakılamaz!")  # Hata mesajı gösterir
-            self.cursor.execute("SELECT id FROM kullanicilar WHERE isim=? AND soyisim=? AND sifre=?", (isim, soyisim, sifre))  # Kullanıcıyı kontrol eder
-            if self.cursor.fetchone():  # Kullanıcı zaten varsa
+            self.cursor.execute("SELECT sifre FROM kullanicilar WHERE isim=? AND soyisim=?", (isim, soyisim))  # Kullanıcıyı kontrol eder
+            if any(sifre_dogru_mu(sifre, satir[0]) for satir in self.cursor.fetchall()):  # Kullanıcı zaten varsa
                 messagebox.showerror("Hata", "Bu kullanıcı zaten kayıtlı!")  # Hata mesajı gösterir
                 return
-            self.cursor.execute(  # Kullanıcıyı veritabanına ekler
+            self.cursor.execute(  # Kullanıcıyı veritabanına ekler (şifre özet olarak saklanır)
                 "INSERT INTO kullanicilar (isim, soyisim, sifre, yas, maas) VALUES (?, ?, ?, ?, ?)",
-                (isim, soyisim, sifre, yas, maas)
+                (isim, soyisim, sifre_ozetle(sifre), yas, maas)
             )
             self.db.commit()  # Değişiklikleri kaydeder
-            self.cursor.execute("SELECT id FROM kullanicilar WHERE isim=? AND soyisim=? AND sifre=?", (isim, soyisim, sifre))  # Kullanıcı ID'sini alır
-            self.kullanici_id = self.cursor.fetchone()[0]  # Kullanıcı ID'sini kaydeder
+            self.kullanici_id = self.cursor.lastrowid  # Yeni kullanıcının ID'sini kaydeder
             self.kullanici_bilgileri = {  # Kullanıcı bilgilerini kaydeder
                 "isim": isim,
                 "soyisim": soyisim,
